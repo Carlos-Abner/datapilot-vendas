@@ -68,7 +68,7 @@ O CSV processado é uma **saída gerada**, não a fonte exclusiva: a aplicação
 
 ## Evidências para a DIO
 
-Depois de executar o aplicativo com sua chave, capture o Painel e uma conversa real com resposta baseada em ferramenta. Salve as imagens em `docs/screenshots/` e inclua os links aqui antes de submeter o repositório. Este projeto não apresenta capturas simuladas como evidência de execução da API.
+Depois de executar o aplicativo com sua chave, capture o Painel e uma conversa real com resposta baseada em ferramenta. Salve as imagens em `docs/` e inclua os links aqui antes de submeter o repositório. Este projeto não apresenta capturas simuladas como evidência de execução da API.
 
 ## Segurança e escopo
 
