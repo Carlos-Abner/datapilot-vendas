@@ -56,12 +56,16 @@ O menu **Painel** mostra receita total, pedidos concluídos, ticket médio, rece
 
 ## Converse com os dados
 
-O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_revenue`, `cancellation_rate`, `top_cities` e `period_summary(start, end)` (**nova intenção com parâmetros**). Perguntas úteis:
+O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_revenue`, `cancellation_rate`, `top_cities` (receita), `top_cities_by_orders` (número de pedidos), `top_products` (unidades), `audience_summary` (clientes por cidade, categoria e canal) e `period_summary(start, end)` (**nova intenção com parâmetros**). Pode chamar mais de uma para perguntas compostas. Perguntas úteis:
 
 1. “Qual é a receita total e o ticket médio?”
 2. “Qual foi a taxa de cancelamento?”
 3. “Quais são as cinco cidades com maior receita?”
 4. “Quanto vendemos entre 2025-02-01 e 2025-02-28?”
+5. “Qual cidade teve mais pedidos e qual produto vendeu mais unidades?”
+6. “Como se distribuem os clientes e pedidos por canal e categoria?”
+
+“Público” aqui significa somente os recortes observados de clientes e vendas. A base não contém idade, gênero ou perfil comportamental. A cidade com mais pedidos pode ser diferente da cidade com maior receita; o chat usa ferramentas distintas para essas perguntas.
 
 Não há chave nem conexão externa nos testes. Chamadas gratuitas podem ser lentas ou falhar por limite do provedor; nesse caso, o painel permanece disponível. O histórico de conversa fica somente na sessão atual do Streamlit.
 
