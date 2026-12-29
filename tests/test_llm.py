@@ -25,7 +25,7 @@ def test_tool_dispatch_and_period_arguments():
     assert execute_tool("period_summary", {"start": "2025-02-25", "end": "2025-02-25"}, df)["pedidos_concluidos"] == 1
     assert "erro" in execute_tool("unknown", {}, df)
     assert "erro" in execute_tool("sales_summary", {"unexpected": 1}, df)
-    for name in ("top_products", "top_cities_by_orders", "audience_summary", "monthly_orders", "products_by_city"):
+    for name in ("top_products", "top_cities_by_orders", "audience_summary", "monthly_orders", "products_by_city", "products_by_month"):
         assert name in {tool["function"]["name"] for tool in TOOLS}
         assert execute_tool(name, {}, df)
     assert "erro" in execute_tool("top_products", {"limit": 100000}, df)
