@@ -38,6 +38,8 @@ No PowerShell, use diretamente o Python do novo ambiente, sem precisar ativá-lo
 
 O painel funciona sem chave de API. Para ativar o chat, copie `.env.example` para `.env` e preencha `OPENROUTER_API_KEY` com sua chave pessoal. Mantenha `OPENROUTER_MODEL=openrouter/free`. O `.env` está no `.gitignore` e não deve ser publicado. Modelos alternativos só são aceitos quando o identificador termina em `:free`; verifique o suporte a ferramentas antes de trocar o modelo.
 
+No `.env` da raiz, os nomes das variáveis devem ser exatamente `OPENROUTER_API_KEY` e `OPENROUTER_MODEL` (não `ROUTER_MODEL`). Salve o arquivo e reinicie o Streamlit após mudar a chave. A aplicação lê esse `.env` explicitamente e substitui eventuais valores antigos herdados do terminal. Não compartilhe capturas que mostrem a chave.
+
 Execute **um comando por vez** e espere o prompt `PS ...>` retornar. Se `py -3.12` não estiver instalado, instale Python 3.12 pelo site oficial e abra um terminal novo. No VS Code, selecione o interpretador `.venv312\Scripts\python.exe` em **Python: Select Interpreter**.
 
 Ao abrir, a aplicação busca **os dois CSVs públicos diretamente no GitHub** (`data/vendas.csv` e `data_processed/vendas_clean.csv` no ramo `main`). Confere se todas as células originais foram preservadas e se `mes` e `receita` correspondem aos valores calculados. Se os arquivos estiverem inacessíveis ou divergirem, mostra um erro; a leitura é atualizada em até cinco minutos. A conexão com a internet é necessária para o painel.
