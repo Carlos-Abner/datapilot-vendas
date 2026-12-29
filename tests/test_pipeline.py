@@ -1,0 +1,49 @@
+"""Verifica regras de negócio e qualidade com o CSV da entrega."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from datapilot.metrics import monthly_revenue, period_summary, sales_summary, top_cities
+from datapilot.preprocess import DataQualityError, clean_sales, load_and_clean
+
+SOURCE = Path(__file__).resolve().parents[1] / "data" / "sales.csv"
+
+
+def test_real_data_audit_and_revenue():
+    df, audit = load_and_clean(SOURCE)
+    assert len(df) == 30
+    assert audit["invalid_dates"] == 1
+    assert audit["rejected_rows"] == 0
+    assert pd.isna(df.loc[df["pedido_id"].eq("PED-0017"), "data"].iloc[0])
+    summary = sales_summary(df)
+    assert summary["pedidos_concluidos"] == 27
+    assert summary["taxa_cancelamento_percentual"] == 10.0
+    assert monthly_revenue(df)["receita"].sum() == pytest.approx(summary["receita_total"])
+    assert len(top_cities(df)) == 5
+
+
+def test_filter_keeps_dashboard_and_chat_calculations_aligned():
+    df, _ = load_and_clean(SOURCE)
+    selected = df.loc[df["categoria"].eq("Acessórios")]
+    assert sales_summary(selected)["receita_total"] == pytest.approx(
+        monthly_revenue(selected)["receita"].sum()
+    )
+
+
+def test_duplicates_are_exact_and_invalid_schema_is_rejected():
+    raw = pd.read_csv(SOURCE, dtype="string")
+    duplicated = pd.concat([raw, raw.iloc[[0]]], ignore_index=True)
+    _, audit = clean_sales(duplicated)
+    assert audit["exact_duplicates_removed"] == 1
+    with pytest.raises(DataQualityError, match="Colunas obrigatórias"):
+        clean_sales(raw.drop(columns=["pedido_id"]))
+
+
+def test_period_validates_dates_and_includes_both_bounds():
+    df, _ = load_and_clean(SOURCE)
+    one_day = period_summary(df, "2025-02-25", "2025-02-25")
+    assert one_day["pedidos_concluidos"] == 1
+    with pytest.raises(ValueError, match="anterior"):
+        period_summary(df, "2025-12-31", "2025-01-01")
