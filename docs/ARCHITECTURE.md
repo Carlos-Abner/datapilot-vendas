@@ -21,6 +21,8 @@ Produto mais vendido usa soma de `quantidade` nos pedidos concluídos; cidade co
 
 Pedidos mensais contam IDs distintos de pedidos concluídos com data válida. O cruzamento produto × cidade agrega unidades, pedidos e receita; só descreve histórico, sem medir aceitação ou escalabilidade. O agente memoriza os resultados de ferramentas repetidas durante uma consulta, limita chamadas e encerra com uma rodada de síntese sem ferramentas.
 
+O cruzamento produto × mês usa as mesmas linhas concluídas com data válida do gráfico mensal. Permite comparar unidades, pedidos distintos e receita por produto em cada mês sem inferir dados inexistentes.
+
 ## Qualidade e segurança
 
 Os dois CSVs são baixados do repositório público e comparados antes das métricas. O segundo preserva todas as células do primeiro e acrescenta apenas mês e receita. Datas inválidas ficam ausentes na tabela em memória e são registradas na auditoria, sem preenchimento artificial. Linhas financeiramente inválidas são excluídas com contagem auditável. O arquivo original permite reproduzir e revisar decisões. O menu de auditoria apresenta apenas totais e regras; os logs técnicos ficam no terminal. O modelo recebe somente resultados das ferramentas escolhidas, e os argumentos de ferramentas são validados antes da execução.
