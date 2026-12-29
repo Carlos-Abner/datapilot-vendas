@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from datapilot.llm import _run_chat, configured_model, execute_tool
+from datapilot.llm import TOOLS, _run_chat, configured_model, execute_tool
 from datapilot.preprocess import load_and_clean
 
 SOURCE = Path(__file__).resolve().parents[1] / "data" / "vendas.csv"
@@ -25,6 +25,10 @@ def test_tool_dispatch_and_period_arguments():
     assert execute_tool("period_summary", {"start": "2025-02-25", "end": "2025-02-25"}, df)["pedidos_concluidos"] == 1
     assert "erro" in execute_tool("unknown", {}, df)
     assert "erro" in execute_tool("sales_summary", {"unexpected": 1}, df)
+    for name in ("top_products", "top_cities_by_orders", "audience_summary"):
+        assert name in {tool["function"]["name"] for tool in TOOLS}
+        assert execute_tool(name, {}, df)
+    assert "erro" in execute_tool("top_products", {"limit": 100000}, df)
 
 
 def test_model_receives_python_result():
