@@ -87,6 +87,16 @@ def products_by_city(df: pd.DataFrame) -> pd.DataFrame:
                          ascending=[True, False, True]).reset_index(drop=True))
 
 
+def products_by_month(df: pd.DataFrame) -> pd.DataFrame:
+    # Etapa 7: preservar o cruzamento mensal por produto para responder sobre volume.
+    valid = completed(df).dropna(subset=["data"])
+    return (valid.groupby(["mes", "produto"], as_index=False, observed=True)
+            .agg(unidades_vendidas=("quantidade", "sum"),
+                 pedidos_concluidos=("pedido_id", "nunique"), receita=("receita", "sum"))
+            .sort_values(["mes", "unidades_vendidas", "produto"],
+                         ascending=[True, False, True]).reset_index(drop=True))
+
+
 def audience_summary(df: pd.DataFrame) -> dict:
     # Etapa 6: perfis observáveis são clientes, canais e categorias; não há demografia.
     valid = completed(df)
