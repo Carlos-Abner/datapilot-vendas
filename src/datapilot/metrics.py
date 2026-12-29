@@ -48,6 +48,14 @@ def monthly_revenue(df: pd.DataFrame) -> pd.DataFrame:
             .sum().sort_values("mes").reset_index(drop=True))
 
 
+def monthly_orders(df: pd.DataFrame) -> pd.DataFrame:
+    # Etapa 3: contar pedidos concluídos distintos por mês, sem datas inválidas.
+    valid = completed(df).dropna(subset=["data"])
+    return (valid.groupby("mes", as_index=False, observed=True)["pedido_id"]
+            .nunique().rename(columns={"pedido_id": "pedidos_concluidos"})
+            .sort_values("mes").reset_index(drop=True))
+
+
 def top_cities(df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
     return (completed(df).groupby("cidade", as_index=False, observed=True)["receita"]
             .sum().sort_values("receita", ascending=False).head(limit).reset_index(drop=True))
@@ -68,6 +76,15 @@ def top_products(df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
                  pedidos_concluidos=("pedido_id", "nunique"), receita=("receita", "sum"))
             .sort_values(["unidades_vendidas", "produto"], ascending=[False, True])
             .head(limit).reset_index(drop=True))
+
+
+def products_by_city(df: pd.DataFrame) -> pd.DataFrame:
+    # Etapa 6: comparar produtos dentro de cada cidade por unidades, com pedidos e receita.
+    return (completed(df).groupby(["cidade", "produto"], as_index=False, observed=True)
+            .agg(unidades_vendidas=("quantidade", "sum"),
+                 pedidos_concluidos=("pedido_id", "nunique"), receita=("receita", "sum"))
+            .sort_values(["cidade", "unidades_vendidas", "produto"],
+                         ascending=[True, False, True]).reset_index(drop=True))
 
 
 def audience_summary(df: pd.DataFrame) -> dict:
