@@ -1,0 +1,75 @@
+# DataPilot · vendas com dados e IA
+
+Aplicação de portfólio para o desafio da DIO: prepara um CSV de vendas, audita a qualidade dos dados, exibe indicadores em Streamlit e responde perguntas em português por meio de ferramentas chamadas pelo OpenRouter. **Os valores são calculados em Python; o modelo apenas escolhe ferramentas e explica seus resultados.**
+
+## O que existe no projeto
+
+| Caminho | Função |
+| --- | --- |
+| `data/sales.csv` | Base original fornecida no desafio, preservada para auditoria |
+| `src/datapilot/preprocess.py` | Contrato de colunas, limpeza, validação e relatório de qualidade |
+| `src/datapilot/metrics.py` | Funções de indicadores e seleção por período |
+| `src/datapilot/llm.py` | SDK OpenRouter, ferramentas permitidas e ciclo de chamadas |
+| `src/datapilot/app.py` | Painel, filtros, gráficos e conversa Streamlit |
+| `main.py` | Ponto de entrada da interface |
+| `scripts/prepare_data.py` | Gera os arquivos processados a partir do dado original |
+| `data_processed/sales_clean.csv` | Resultado reproduzível, com `;` e vírgula decimal |
+| `data_processed/audit.json` | Quantidade de problemas e regras aplicadas |
+| `tests/` | Testes de limpeza, métricas, filtro, período e chamada de ferramenta |
+| `docs/ARCHITECTURE.md` | Fluxo, regras e limites do escopo |
+
+## Instalação e execução
+
+Requer Python 3.11 ou superior. Na raiz do projeto:
+
+```bash
+python -m venv .venv
+```
+
+Ative o ambiente (`.venv\Scripts\activate` no PowerShell do Windows; `source .venv/bin/activate` no macOS/Linux), então execute:
+
+```bash
+python -m pip install -e ".[dev]"
+python scripts/prepare_data.py
+python -m pytest -q
+streamlit run main.py
+```
+
+O painel funciona sem chave de API. Para ativar o chat, copie `.env.example` para `.env` e preencha `OPENROUTER_API_KEY` com sua chave pessoal. Mantenha `OPENROUTER_MODEL=openrouter/free`. O `.env` está no `.gitignore` e não deve ser publicado. Modelos alternativos só são aceitos quando o identificador termina em `:free`; verifique o suporte a ferramentas antes de trocar o modelo.
+
+## Indicadores e filtros
+
+O menu **Painel** mostra receita total, pedidos concluídos, ticket médio, receita média por cliente, gráfico mensal e cinco cidades com maior receita. Um filtro de categorias na barra lateral afeta **o painel e o chat**. Sem categoria marcada, todas são consideradas.
+
+- Receita: soma de `quantidade × preco_unitario` somente nos pedidos concluídos.
+- Pedidos: número de IDs distintos de pedidos concluídos.
+- Ticket médio: receita ÷ número de pedidos concluídos.
+- Receita por cliente (**métrica nova**): receita ÷ número de clientes distintos em pedidos concluídos.
+- Taxa de cancelamento: IDs distintos cancelados ÷ IDs distintos totais × 100; inclui pedidos com data inválida.
+- Gráfico mensal: apenas pedidos concluídos com data válida; o **top 5 cidades** é o gráfico novo.
+- Recorte por período: datas inicial e final inclusivas; pedidos com data inválida não integram esse recorte.
+
+## Converse com os dados
+
+O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_revenue`, `cancellation_rate`, `top_cities` e `period_summary(start, end)` (**nova intenção com parâmetros**). Perguntas úteis:
+
+1. “Qual é a receita total e o ticket médio?”
+2. “Qual foi a taxa de cancelamento?”
+3. “Quais são as cinco cidades com maior receita?”
+4. “Quanto vendemos entre 2025-02-01 e 2025-02-28?”
+
+Não há chave nem conexão externa nos testes. Chamadas gratuitas podem ser lentas ou falhar por limite do provedor; nesse caso, o painel permanece disponível. O histórico de conversa fica somente na sessão atual do Streamlit.
+
+## Dados e auditoria
+
+A base contém 30 linhas e uma data inválida (`PED-0017`, cancelado). Essa linha continua na contagem de cancelamentos, mas não ganha um mês inventado. A base processada padroniza espaços e status, remove apenas duplicatas exatas e rejeita registros sem ID, status conhecido, quantidade positiva ou preço não negativo. Consulte `data_processed/audit.json` para os totais verificados. O CSV original nunca é sobrescrito.
+
+O CSV processado é uma **saída gerada**, não a fonte exclusiva: a aplicação lê o original e executa o mesmo pipeline em memória. Para repetir a exportação, rode `python scripts/prepare_data.py`.
+
+## Evidências para a DIO
+
+Depois de executar o aplicativo com sua chave, capture o Painel e uma conversa real com resposta baseada em ferramenta. Salve as imagens em `docs/screenshots/` e inclua os links aqui antes de submeter o repositório. Este projeto não apresenta capturas simuladas como evidência de execução da API.
+
+## Segurança e escopo
+
+Não há treinamento de modelos preditivos neste desafio: divisão estratificada, imputação de treino e prevenção de *data leakage* não se aplicam ao cálculo descritivo do CSV. Campos inválidos são auditados em vez de imputados. O chat só pode executar funções locais da lista permitida; não recebe código para executar nem acesso ao arquivo completo. A chave permanece no ambiente, e os logs técnicos ficam no terminal, sem despejar segredos na interface.
