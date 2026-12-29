@@ -11,6 +11,7 @@ from datapilot.metrics import (
     monthly_revenue,
     period_summary,
     products_by_city,
+    products_by_month,
     sales_summary,
     top_cities,
     top_cities_by_orders,
@@ -76,6 +77,17 @@ def test_monthly_orders_and_products_by_city_are_auditable():
         city_products["cidade"].eq("São Paulo") & city_products["produto"].eq("Mochila Urban"),
         "unidades_vendidas",
     ].iloc[0] == 8
+
+
+def test_products_by_month_reconciles_with_monthly_totals():
+    df, _ = load_and_clean(SOURCE)
+    by_month = products_by_month(df)
+    assert by_month.groupby("mes")["unidades_vendidas"].sum().sum() == 77
+    assert by_month.groupby("mes")["receita"].sum().to_dict() == monthly_revenue(df).set_index("mes")["receita"].to_dict()
+    assert by_month.loc[
+        by_month["mes"].eq("2025-12") & by_month["produto"].eq("Mochila Urban"),
+        "unidades_vendidas",
+    ].iloc[0] == 3
 
 
 def test_duplicates_are_exact_and_invalid_schema_is_rejected():
