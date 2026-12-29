@@ -5,7 +5,15 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from datapilot.metrics import monthly_revenue, period_summary, sales_summary, top_cities
+from datapilot.metrics import (
+    audience_summary,
+    monthly_revenue,
+    period_summary,
+    sales_summary,
+    top_cities,
+    top_cities_by_orders,
+    top_products,
+)
 from datapilot.preprocess import (
     CLEAN_URL,
     RAW_URL,
@@ -37,6 +45,22 @@ def test_filter_keeps_dashboard_and_chat_calculations_aligned():
     assert sales_summary(selected)["receita_total"] == pytest.approx(
         monthly_revenue(selected)["receita"].sum()
     )
+
+
+def test_product_order_and_audience_rankings_use_distinct_definitions():
+    df, _ = load_and_clean(SOURCE)
+    products = top_products(df)
+    cities = top_cities_by_orders(df)
+    audience = audience_summary(df)
+    assert products.iloc[0]["unidades_vendidas"] == df.loc[
+        df["status"].eq("concluido") & df["produto"].eq(products.iloc[0]["produto"]), "quantidade"
+    ].sum()
+    assert cities.iloc[0]["pedidos_concluidos"] == df.loc[
+        df["status"].eq("concluido") & df["cidade"].eq(cities.iloc[0]["cidade"]), "pedido_id"
+    ].nunique()
+    assert audience["clientes_unicos"] == sales_summary(df)["clientes_unicos"]
+    assert sum(row["pedidos_concluidos"] for row in audience["por_canal"]) == 27
+    assert top_products(df.loc[df["status"].eq("cancelado")]).empty
 
 
 def test_duplicates_are_exact_and_invalid_schema_is_rejected():
