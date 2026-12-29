@@ -53,6 +53,37 @@ def top_cities(df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
             .sum().sort_values("receita", ascending=False).head(limit).reset_index(drop=True))
 
 
+def top_cities_by_orders(df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
+    # Etapa 4: contar pedidos distintos por cidade, sem confundir volume com receita.
+    return (completed(df).groupby("cidade", as_index=False, observed=True)["pedido_id"]
+            .nunique().rename(columns={"pedido_id": "pedidos_concluidos"})
+            .sort_values(["pedidos_concluidos", "cidade"], ascending=[False, True])
+            .head(limit).reset_index(drop=True))
+
+
+def top_products(df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
+    # Etapa 5: ranquear produtos pelas unidades vendidas, com desempate estável.
+    return (completed(df).groupby("produto", as_index=False, observed=True)
+            .agg(unidades_vendidas=("quantidade", "sum"),
+                 pedidos_concluidos=("pedido_id", "nunique"), receita=("receita", "sum"))
+            .sort_values(["unidades_vendidas", "produto"], ascending=[False, True])
+            .head(limit).reset_index(drop=True))
+
+
+def audience_summary(df: pd.DataFrame) -> dict:
+    # Etapa 6: perfis observáveis são clientes, canais e categorias; não há demografia.
+    valid = completed(df)
+    def breakdown(column: str) -> list[dict]:
+        return (valid.groupby(column, as_index=False, observed=True)
+                .agg(clientes_unicos=("cliente_id", "nunique"),
+                     pedidos_concluidos=("pedido_id", "nunique"), receita=("receita", "sum"))
+                .sort_values(["pedidos_concluidos", column], ascending=[False, True])
+                .to_dict(orient="records"))
+    return {"clientes_unicos": unique_clients(df), "por_cidade": breakdown("cidade"),
+            "por_categoria": breakdown("categoria"), "por_canal": breakdown("canal"),
+            "observacao": "Sem idade, gênero ou comportamento individual na base."}
+
+
 def sales_summary(df: pd.DataFrame) -> dict:
     return {
         "receita_total": total_revenue(df), "pedidos_concluidos": total_orders(df),
