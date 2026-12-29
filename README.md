@@ -58,7 +58,7 @@ O menu **Painel** mostra receita total, pedidos concluídos, ticket médio, rece
 
 ## Converse com os dados
 
-O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_revenue`, `monthly_orders` (pedidos por mês), `cancellation_rate`, `top_cities` (receita), `top_cities_by_orders` (número de pedidos), `top_products` (unidades), `products_by_city` (produto × cidade), `audience_summary` (clientes por cidade, categoria e canal) e `period_summary(start, end)` (**nova intenção com parâmetros**). Pode chamar mais de uma para perguntas compostas. Perguntas úteis:
+O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_revenue`, `monthly_orders` (pedidos por mês), `cancellation_rate`, `top_cities` (receita), `top_cities_by_orders` (número de pedidos), `top_products` (unidades), `products_by_city` (produto × cidade), `products_by_month` (produto × mês), `audience_summary` (clientes por cidade, categoria e canal) e `period_summary(start, end)` (**nova intenção com parâmetros**). Pode chamar mais de uma para perguntas compostas. Perguntas úteis:
 
 1. “Qual é a receita total e o ticket médio?”
 2. “Qual foi a taxa de cancelamento?”
@@ -68,6 +68,7 @@ O modelo seleciona uma das funções permitidas: `sales_summary`, `monthly_reven
 6. “Como se distribuem os clientes e pedidos por canal e categoria?”
 7. “Qual mês teve mais pedidos concluídos?”
 8. “Qual produto vendeu mais unidades em cada cidade?”
+9. “Qual mês teve mais vendas por produto?”
 
 “Público” aqui significa somente os recortes observados de clientes e vendas. A base não contém idade, gênero ou perfil comportamental. A cidade com mais pedidos pode ser diferente da cidade com maior receita; o chat usa ferramentas distintas para essas perguntas.
 
