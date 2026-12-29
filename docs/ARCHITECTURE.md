@@ -17,6 +17,8 @@ flowchart TD
 
 Uma linha representa um item vendido; `pedido_id` identifica o pedido. Por isso duplicatas exatas são removidas, mas linhas diferentes com mesmo ID podem coexistir. `receita` é calculada por linha; a receita de vendas soma somente linhas concluídas. Contagens de pedidos e clientes usam IDs distintos. A taxa de cancelamento usa como denominador todos os pedidos válidos, independentemente da data.
 
+Produto mais vendido usa soma de `quantidade` nos pedidos concluídos; cidade com maior número de vendas usa contagem distinta de `pedido_id`, diferente do ranking por receita. O público é descrito apenas por cidade, categoria e canal, sem inferências demográficas. Períodos têm limites inclusivos e excluem datas inválidas.
+
 ## Qualidade e segurança
 
 Os dois CSVs são baixados do repositório público e comparados antes das métricas. O segundo preserva todas as células do primeiro e acrescenta apenas mês e receita. Datas inválidas ficam ausentes na tabela em memória e são registradas na auditoria, sem preenchimento artificial. Linhas financeiramente inválidas são excluídas com contagem auditável. O arquivo original permite reproduzir e revisar decisões. O menu de auditoria apresenta apenas totais e regras; os logs técnicos ficam no terminal. O modelo recebe somente resultados das ferramentas escolhidas, e os argumentos de ferramentas são validados antes da execução.
