@@ -77,7 +77,7 @@ def answer(question: str, df: pd.DataFrame, client: Any = None) -> str:
     if not question.strip() or len(question) > 1200:
         return "Escreva uma pergunta de até 1.200 caracteres."
     key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if client is None and not key:
+    if client is None and (not key or key == "cole_sua_chave_aqui"):
         return "Configure OPENROUTER_API_KEY no arquivo .env para ativar o chat."
     model = configured_model()
     messages: list[dict] = [
@@ -105,8 +105,12 @@ def answer(question: str, df: pd.DataFrame, client: Any = None) -> str:
             client_context = nullcontext(client)
         with client_context as active_client:
             return _run_chat(active_client, model, messages, df)
-    except Exception:
+    except Exception as exc:
         LOGGER.exception("Falha na chamada ao OpenRouter")
+        if "Missing Authentication header" in str(exc):
+            return "A chave não foi enviada à API. Confirme OPENROUTER_API_KEY no .env da pasta do projeto, salve e reinicie o Streamlit."
+        if "Unauthorized" in type(exc).__name__:
+            return "A API recusou a autenticação. Confira a validade da chave no OpenRouter e tente novamente."
         return "Não foi possível consultar o modelo agora. Verifique a chave, o limite gratuito e tente novamente."
 
 
