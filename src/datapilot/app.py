@@ -76,7 +76,7 @@ def chat(df):
     for item in messages:
         with st.chat_message(item["role"]):
             st.markdown(item["content"])
-    question = st.chat_input("Pergunte sobre vendas, cidades ou um período de datas")
+    question = st.chat_input("Pergunte sobre produtos, público, cidades ou períodos")
     if question:
         messages.append({"role": "user", "content": question})
         with st.chat_message("user"):
