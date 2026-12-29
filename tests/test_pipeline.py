@@ -7,8 +7,10 @@ import pytest
 
 from datapilot.metrics import (
     audience_summary,
+    monthly_orders,
     monthly_revenue,
     period_summary,
+    products_by_city,
     sales_summary,
     top_cities,
     top_cities_by_orders,
@@ -61,6 +63,19 @@ def test_product_order_and_audience_rankings_use_distinct_definitions():
     assert audience["clientes_unicos"] == sales_summary(df)["clientes_unicos"]
     assert sum(row["pedidos_concluidos"] for row in audience["por_canal"]) == 27
     assert top_products(df.loc[df["status"].eq("cancelado")]).empty
+
+
+def test_monthly_orders_and_products_by_city_are_auditable():
+    df, _ = load_and_clean(SOURCE)
+    months = monthly_orders(df)
+    assert months["pedidos_concluidos"].sum() == 27
+    assert months.loc[months["mes"].eq("2025-02"), "pedidos_concluidos"].iloc[0] == 4
+    city_products = products_by_city(df)
+    assert city_products["unidades_vendidas"].sum() == 77
+    assert city_products.loc[
+        city_products["cidade"].eq("São Paulo") & city_products["produto"].eq("Mochila Urban"),
+        "unidades_vendidas",
+    ].iloc[0] == 8
 
 
 def test_duplicates_are_exact_and_invalid_schema_is_rejected():
