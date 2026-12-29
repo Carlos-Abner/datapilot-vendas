@@ -6,14 +6,14 @@ Aplicação de portfólio para o desafio da DIO: prepara um CSV de vendas, audit
 
 | Caminho | Função |
 | --- | --- |
-| `data/sales.csv` | Base original fornecida no desafio, preservada para auditoria |
+| `data/vendas.csv` | Base original fornecida no desafio, preservada para auditoria |
 | `src/datapilot/preprocess.py` | Contrato de colunas, limpeza, validação e relatório de qualidade |
 | `src/datapilot/metrics.py` | Funções de indicadores e seleção por período |
 | `src/datapilot/llm.py` | SDK OpenRouter, ferramentas permitidas e ciclo de chamadas |
 | `src/datapilot/app.py` | Painel, filtros, gráficos e conversa Streamlit |
 | `main.py` | Ponto de entrada da interface |
 | `scripts/prepare_data.py` | Gera os arquivos processados a partir do dado original |
-| `data_processed/sales_clean.csv` | Resultado reproduzível, com `;` e vírgula decimal |
+| `data_processed/vendas_clean.csv` | Base original acrescida somente de `mes` e `receita` |
 | `data_processed/audit.json` | Quantidade de problemas e regras aplicadas |
 | `tests/` | Testes de limpeza, métricas, filtro, período e chamada de ferramenta |
 | `docs/ARCHITECTURE.md` | Fluxo, regras e limites do escopo |
@@ -36,6 +36,8 @@ streamlit run main.py
 ```
 
 O painel funciona sem chave de API. Para ativar o chat, copie `.env.example` para `.env` e preencha `OPENROUTER_API_KEY` com sua chave pessoal. Mantenha `OPENROUTER_MODEL=openrouter/free`. O `.env` está no `.gitignore` e não deve ser publicado. Modelos alternativos só são aceitos quando o identificador termina em `:free`; verifique o suporte a ferramentas antes de trocar o modelo.
+
+Ao abrir, a aplicação busca **os dois CSVs públicos diretamente no GitHub** (`data/vendas.csv` e `data_processed/vendas_clean.csv` no ramo `main`). Confere se todas as células originais foram preservadas e se `mes` e `receita` correspondem aos valores calculados. Se os arquivos estiverem inacessíveis ou divergirem, mostra um erro; a leitura é atualizada em até cinco minutos. A conexão com a internet é necessária para o painel.
 
 ## Indicadores e filtros
 
@@ -62,9 +64,9 @@ Não há chave nem conexão externa nos testes. Chamadas gratuitas podem ser len
 
 ## Dados e auditoria
 
-A base contém 30 linhas e uma data inválida (`PED-0017`, cancelado). Essa linha continua na contagem de cancelamentos, mas não ganha um mês inventado. A base processada padroniza espaços e status, remove apenas duplicatas exatas e rejeita registros sem ID, status conhecido, quantidade positiva ou preço não negativo. Consulte `data_processed/audit.json` para os totais verificados. O CSV original nunca é sobrescrito.
+A base contém 30 linhas e uma data inválida (`PED-0017`, cancelado). Essa linha continua na contagem de cancelamentos, mas não ganha um mês inventado. O CSV com duas colunas adicionais **preserva os dez campos originais exatamente**; a limpeza de espaços, status e tipos acontece em memória para os cálculos. Apenas duplicatas exatas são removidas, e registros sem ID, status conhecido, quantidade positiva ou preço não negativo são rejeitados com contagem auditável. Consulte `data_processed/audit.json` para os totais verificados. O CSV original nunca é sobrescrito.
 
-O CSV processado é uma **saída gerada**, não a fonte exclusiva: a aplicação lê o original e executa o mesmo pipeline em memória. Para repetir a exportação, rode `python scripts/prepare_data.py`.
+O CSV com as colunas adicionais é uma **saída gerada**: a aplicação confere os dois arquivos no GitHub e executa a limpeza sobre o original em memória. Para repetir a exportação local antes de atualizar o GitHub, rode `python scripts/prepare_data.py`.
 
 ## Evidências para a DIO
 

@@ -9,7 +9,7 @@ import pytest
 from datapilot.llm import _run_chat, configured_model, execute_tool
 from datapilot.preprocess import load_and_clean
 
-SOURCE = Path(__file__).resolve().parents[1] / "data" / "sales.csv"
+SOURCE = Path(__file__).resolve().parents[1] / "data" / "vendas.csv"
 
 
 def test_only_free_models(monkeypatch):

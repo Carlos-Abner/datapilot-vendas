@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 import pandas as pd
 
@@ -15,6 +21,10 @@ COLUMNS = (
 )
 TEXT_COLUMNS = ("pedido_id", "produto", "categoria", "cliente_id", "cidade", "canal")
 STATUSES = {"concluido", "cancelado"}
+GITHUB_BASE = "https://raw.githubusercontent.com/Carlos-Abner/datapilot-vendas/main"
+RAW_URL = f"{GITHUB_BASE}/data/vendas.csv"
+CLEAN_URL = f"{GITHUB_BASE}/data_processed/vendas_clean.csv"
+MAX_CSV_BYTES = 5_000_000
 
 
 class DataQualityError(ValueError):
@@ -83,9 +93,62 @@ def load_and_clean(source: Path) -> tuple[pd.DataFrame, dict]:
     return clean_sales(raw)
 
 
-def export_clean(df: pd.DataFrame, audit: dict, target: Path, audit_path: Path) -> None:
+def fetch_public_csv(url: str) -> bytes:
+    """Busca somente os dois CSVs públicos do projeto, com limite de tamanho."""
+    if url not in {RAW_URL, CLEAN_URL}:
+        raise DataQualityError("Origem de dados não permitida.")
+    try:
+        with urlopen(Request(url, headers={"User-Agent": "DataPilot/0.1"}), timeout=15) as response:
+            data = response.read(MAX_CSV_BYTES + 1)
+    except (OSError, HTTPError, URLError) as exc:
+        raise DataQualityError("Não foi possível acessar os CSVs públicos no GitHub.") from exc
+    if len(data) > MAX_CSV_BYTES:
+        raise DataQualityError("O CSV do GitHub excede o limite de 5 MB.")
+    return data
+
+
+def load_github_dataset(fetch=fetch_public_csv) -> tuple[pd.DataFrame, dict]:
+    """Confere o CSV acrescido de mês e receita contra as linhas originais."""
+    try:
+        raw_bytes = fetch(RAW_URL)
+        clean_bytes = fetch(CLEAN_URL)
+        original = list(csv.reader(io.StringIO(raw_bytes.decode("utf-8-sig"))))
+        enriched = list(csv.reader(io.StringIO(clean_bytes.decode("utf-8-sig"))))
+        if not original or not enriched or enriched[0] != original[0] + ["mes", "receita"]:
+            raise DataQualityError("Cabeçalho de vendas_clean.csv diverge do arquivo original.")
+        if len(original) != len(enriched):
+            raise DataQualityError("Quantidade de linhas dos CSVs do GitHub não coincide.")
+        for raw_row, enriched_row in zip(original[1:], enriched[1:]):
+            if raw_row != enriched_row[:len(raw_row)]:
+                raise DataQualityError("O CSV com colunas adicionais alterou dados originais.")
+            try:
+                month = date.fromisoformat(raw_row[1].strip()).strftime("%Y-%m")
+            except (ValueError, TypeError):
+                month = ""
+            expected = Decimal(raw_row[7].strip()) * Decimal(raw_row[8].strip())
+            if enriched_row[-2] != month or Decimal(enriched_row[-1]) != expected:
+                raise DataQualityError("Mês ou receita não confere com o CSV original.")
+        raw = pd.read_csv(io.BytesIO(raw_bytes), dtype="string", encoding="utf-8-sig")
+    except (UnicodeError, csv.Error, IndexError, InvalidOperation, pd.errors.ParserError) as exc:
+        raise DataQualityError("Formato de CSV inválido no GitHub.") from exc
+    df, audit = clean_sales(raw)
+    audit["github_clean_verified"] = True
+    return df, audit
+
+
+def export_enriched(source: Path, target: Path, audit: dict, audit_path: Path) -> None:
+    """Acrescenta somente mês e receita, preservando os 10 campos originais."""
+    with source.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.reader(handle))
     target.parent.mkdir(parents=True, exist_ok=True)
-    output = df.copy()
-    output["data"] = output["data"].dt.strftime("%Y-%m-%d")
-    output.to_csv(target, index=False, sep=";", decimal=",", encoding="utf-8")
+    with target.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(rows[0] + ["mes", "receita"])
+        for row in rows[1:]:
+            try:
+                month = date.fromisoformat(row[1].strip()).strftime("%Y-%m")
+            except (ValueError, TypeError):
+                month = ""
+            revenue = Decimal(row[7].strip()) * Decimal(row[8].strip())
+            writer.writerow(row + [month, f"{revenue:.2f}"])
     audit_path.write_text(json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

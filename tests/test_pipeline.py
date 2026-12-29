@@ -6,9 +6,16 @@ import pandas as pd
 import pytest
 
 from datapilot.metrics import monthly_revenue, period_summary, sales_summary, top_cities
-from datapilot.preprocess import DataQualityError, clean_sales, load_and_clean
+from datapilot.preprocess import (
+    CLEAN_URL,
+    RAW_URL,
+    DataQualityError,
+    clean_sales,
+    load_and_clean,
+    load_github_dataset,
+)
 
-SOURCE = Path(__file__).resolve().parents[1] / "data" / "sales.csv"
+SOURCE = Path(__file__).resolve().parents[1] / "data" / "vendas.csv"
 
 
 def test_real_data_audit_and_revenue():
@@ -47,3 +54,16 @@ def test_period_validates_dates_and_includes_both_bounds():
     assert one_day["pedidos_concluidos"] == 1
     with pytest.raises(ValueError, match="anterior"):
         period_summary(df, "2025-12-31", "2025-01-01")
+
+
+def test_github_files_are_read_and_cross_checked():
+    files = {
+        RAW_URL: SOURCE.read_bytes(),
+        CLEAN_URL: (SOURCE.parents[1] / "data_processed" / "vendas_clean.csv").read_bytes(),
+    }
+    df, audit = load_github_dataset(fetch=files.__getitem__)
+    assert len(df) == 30
+    assert audit["github_clean_verified"] is True
+    files[CLEAN_URL] = files[CLEAN_URL].replace(b"759.60", b"999.99", 1)
+    with pytest.raises(DataQualityError, match="Mês ou receita"):
+        load_github_dataset(fetch=files.__getitem__)

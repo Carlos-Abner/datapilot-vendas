@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 from datapilot.llm import answer
 from datapilot.metrics import monthly_revenue, sales_summary, top_cities
-from datapilot.preprocess import DataQualityError, load_and_clean
+from datapilot.preprocess import DataQualityError, load_github_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
 LOGGER = logging.getLogger(__name__)
@@ -21,10 +21,10 @@ def brl(value: float) -> str:
     return f"R$ {value:,.2f}".replace(",", "@").replace(".", ",").replace("@", ".")
 
 
-@st.cache_data(show_spinner=False)
-def data_from_file(path: str, modified: float):
-    """Recarrega apenas quando o CSV muda."""
-    return load_and_clean(Path(path))
+@st.cache_data(show_spinner=False, ttl=300)
+def data_from_github():
+    """Recarrega os dois CSVs públicos em até cinco minutos."""
+    return load_github_dataset()
 
 
 def dashboard(df, audit):
@@ -93,10 +93,9 @@ def run():
     st.set_page_config(page_title="DataPilot", page_icon="📊", layout="wide")
     load_dotenv(ROOT / ".env")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    source = ROOT / "data" / "sales.csv"
     try:
-        df, audit = data_from_file(str(source), source.stat().st_mtime)
-    except (DataQualityError, OSError) as exc:
+        df, audit = data_from_github()
+    except DataQualityError as exc:
         LOGGER.exception("Erro ao preparar os dados")
         st.error(f"Dados indisponíveis: {exc}")
         st.stop()

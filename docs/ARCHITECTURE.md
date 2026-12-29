@@ -2,8 +2,8 @@
 
 ```mermaid
 flowchart TD
-    CSV["CSV original"] --> PRE["Pandas: validar e limpar"]
-    PRE --> AUD["CSV tratado e auditoria"]
+    CSV["Dois CSVs públicos no GitHub"] --> PRE["Conferir colunas e valores"]
+    PRE --> AUD["Pandas: limpar e auditar"]
     PRE --> MET["Funções de métricas"]
     MET --> UI["Streamlit: painel e filtros"]
     UI --> CHAT["Pergunta no chat"]
@@ -19,7 +19,7 @@ Uma linha representa um item vendido; `pedido_id` identifica o pedido. Por isso 
 
 ## Qualidade e segurança
 
-O CSV é validado antes de chegar às métricas. Datas inválidas tornam-se ausentes na base tratada e são registradas na auditoria, sem preenchimento artificial. Linhas financeiramente inválidas são excluídas com contagem auditável. O arquivo original permite reproduzir e revisar decisões. O menu de auditoria apresenta apenas totais e regras; os logs técnicos ficam no terminal. O modelo recebe somente resultados das ferramentas escolhidas, e os argumentos de ferramentas são validados antes da execução.
+Os dois CSVs são baixados do repositório público e comparados antes das métricas. O segundo preserva todas as células do primeiro e acrescenta apenas mês e receita. Datas inválidas ficam ausentes na tabela em memória e são registradas na auditoria, sem preenchimento artificial. Linhas financeiramente inválidas são excluídas com contagem auditável. O arquivo original permite reproduzir e revisar decisões. O menu de auditoria apresenta apenas totais e regras; os logs técnicos ficam no terminal. O modelo recebe somente resultados das ferramentas escolhidas, e os argumentos de ferramentas são validados antes da execução.
 
 ## Integração e limites
 
@@ -27,4 +27,4 @@ O identificador padrão `openrouter/free` restringe o roteamento a modelos gratu
 
 ## Execução e memória
 
-O CSV pequeno é mantido em cache pelo Streamlit e invalidado quando o arquivo muda. A aplicação não cria cópias grandes por pergunta. O SDK é aberto por gerenciador de contexto para liberar recursos de rede ao final da chamada. O processo do Streamlit gerencia memória e encerra ao interromper `streamlit run main.py`.
+Os dois CSVs pequenos são mantidos em cache pelo Streamlit por até cinco minutos. A aplicação não cria cópias grandes por pergunta. O SDK é aberto por gerenciador de contexto para liberar recursos de rede ao final da chamada. O processo do Streamlit gerencia memória e encerra ao interromper `streamlit run main.py`.
