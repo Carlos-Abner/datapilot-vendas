@@ -91,7 +91,8 @@ def chat(df):
 def run():
     # Etapa 0: configurar a página, carregar CSV e aplicar filtros comuns.
     st.set_page_config(page_title="DataPilot", page_icon="📊", layout="wide")
-    load_dotenv(ROOT / ".env")
+    # Etapa 0: o .env da pasta atual prevalece sobre variáveis antigas do terminal.
+    load_dotenv(ROOT / ".env", override=True)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     try:
         df, audit = data_from_github()
